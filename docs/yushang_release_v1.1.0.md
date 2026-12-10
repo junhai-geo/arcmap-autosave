@@ -1,46 +1,48 @@
-# v1.1.0 · 秒级自定义保存间隔
+# v1.1.0 — Custom second-level save intervals
 
-适用于 Windows + ArcMap 10.8；预发布版本。默认仍是每 5 分钟，不改变既有保存策略。
+For Windows and ArcMap 10.8. Prerelease. The default remains one save every 5 minutes; existing save and backup policies are unchanged.
 
-## 新增
+## New features
 
-- 保存间隔扩展为 **1 秒至 24 小时**。
-- 工具栏可直接输入时间并回车：`5秒`、`10s`、`15`、`1.5分钟`、`1分30秒`、`01:30`、`1h20m`。
-- 下拉预设：10/30 秒，1/3/5/10/15/30 分钟；自定义项可打开设置窗口。
-- 设置窗口分开输入小时、分钟、秒，提供常用间隔快捷按钮。
-- 计时检查由 5 秒调整为 1 秒；忙碌时延后 2–5 秒。保存耗时和 UI 阻塞会延长实际周期，不保证准点完成。
+- Configurable save intervals from **1 second to 24 hours**.
+- Editable toolbar input: type `5s`, `10s`, `15`, `1.5minutes`, `1m30s`, `01:30` or `1h20m`, then press Enter.
+- Dropdown presets: 10/30 seconds and 1/3/5/10/15/30 minutes, plus an entry to open custom settings.
+- Separate hours, minutes and seconds fields in the settings dialog, with quick-fill buttons.
+- Timer checks every second instead of every 5 seconds; detected busy operations defer saves by 2–5 seconds. Save duration and UI blocking can extend the actual interval.
 
-## 修正与兼容
+## Fixes and compatibility
 
-- 修复旧 XML 只有分钟字段时被默认 300 秒覆盖的问题；原设置自动转为秒。
-- 修复极大数值转换溢出，避免错误变成 1 秒高频保存。
-- 完整匹配英文长单位；拒绝零值、负数、非有限数和非法冒号字段。
-- 保留尚未回车的工具栏输入，避免保存状态通知覆盖输入内容。
-- 设置窗口拒绝超过 24 小时的组合。
-- 保留原 Add-In ID、配置目录、备份路径和 MIT 许可证。
+- Preserve minute-only legacy XML settings instead of replacing them with the default 300 seconds; migrate the original interval to seconds.
+- Prevent oversized numeric input from overflowing into an unintended 1-second interval.
+- Match full English unit names; reject zero, negative, non-finite and invalid colon-format input.
+- Preserve unfinished toolbar input when save-state notifications arrive.
+- Reject settings-dialog combinations longer than 24 hours.
+- Retain the Add-In ID, configuration directory, backup locations and MIT license.
 
-## 安装 / 升级
+## Installation / upgrade
 
-1. 下载附件 **AutoSave108.esriAddIn**，不是源码压缩包。
-2. 保存工作并退出 ArcMap，双击安装包。
-3. 重新启动 ArcMap，在加载项管理器确认版本 **1.1.0**。
-4. 在可丢弃的测试地图中输入 `10秒` 并回车，检查日志和备份，再重开副本核对内容。
-5. 无需删除旧配置；纯数字输入按秒处理。
+1. Download **AutoSave108.esriAddIn**, not the source archive.
+2. Save your work, close ArcMap and double-click the package.
+3. Restart ArcMap and confirm version **1.1.0** in Add-In Manager.
+4. In a disposable test map, enter `10s` and press Enter. Check the log and backup, then reopen the copy to verify its content.
+5. Keep your existing configuration. Bare numeric input means seconds.
 
-附件 **yushang_SHA256SUMS.txt** 提供安装包 SHA-256。可用：
+The toolbar and settings UI remain in Chinese. This documentation update does not change the add-in UI or executable.
+
+The attached **yushang_SHA256SUMS.txt** contains the package's SHA-256 checksum. To check the downloaded file:
 
 ```powershell
 Get-FileHash .\AutoSave108.esriAddIn -Algorithm SHA256
 ```
 
-## 验证范围
+## Validation scope
 
-本机全量编译、**86,484 项配置/解析断言**、清单/程序集版本与 7 项包内容校验通过。断言含 1–86,400 秒的全部格式化→解析往返；不代表实际执行了这些保存周期。
+Local full compilation, **86,484 configuration/parser assertions**, manifest/assembly version checks and verification of all 7 package entries passed. The assertions include formatting/parsing round trips for every integer interval from 1 to 86,400 seconds; they are not actual ArcMap save cycles.
 
-旧实例的未命名 MXD 文件落盘已确认；新版工具栏、秒级定时保存、重开恢复及编辑会话未完成 ArcMap 端到端回归，因此继续标为 **pre-release**。详见 [验证记录](https://github.com/junhai-geo/arcmap-autosave/blob/v1.1.0/docs/yushang_validation.md)。
+Untitled MXD files produced by the previous running instance were confirmed on disk. The new toolbar, second-level scheduling, reopened recovery and edit sessions have not completed end-to-end ArcMap regression testing, so this remains a **prerelease**. See the [validation record](https://github.com/junhai-geo/arcmap-autosave/blob/main/docs/yushang_validation.md).
 
-未上传原始聊天、个人日志、地图数据、配置实例或 Esri SDK 程序集。v1.0.0 发布页保持不变。
+Private chats, personal logs, map data, configuration instances and Esri SDK assemblies are not distributed. The v1.0.0 release remains available.
 
----
+## Documentation language update
 
-**English:** Adds 1-second to 24-hour intervals, editable toolbar input and an hours/minutes/seconds settings UI. Fixes legacy minute-only XML migration, oversized-number conversion, long English units and preservation of unfinished input during save notifications. Defaults remain 5 minutes. Local build, 86,484 configuration/parser assertions and package checks passed; new ArcMap UI and recovery regression remain unverified. Restart ArcMap after installation. MIT licensed; no Esri SDK binaries bundled.
+The repository documentation and GitHub release text are now in English. Version tags, source code and downloadable installation packages are unchanged.

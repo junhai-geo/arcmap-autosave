@@ -1,6 +1,6 @@
 # AutoSave108 — Automatic saving for ArcMap 10.8
 
-[中文说明](README.md) · [Download v1.1.0](https://github.com/junhai-geo/arcmap-autosave/releases/tag/v1.1.0) · [Report an issue](https://github.com/junhai-geo/arcmap-autosave/issues) · [MIT](LICENSE)
+[Project home](README.md) · [Download v1.1.0](https://github.com/junhai-geo/arcmap-autosave/releases/tag/v1.1.0) · [Report an issue](https://github.com/junhai-geo/arcmap-autosave/issues) · [MIT](LICENSE)
 
 A native C# / ArcObjects add-in for **Windows and ArcGIS Desktop (ArcMap) 10.8**. It starts automatically, saves on a configurable schedule, and can write copies of untitled maps without a Save As dialog. The toolbar and settings UI are in Chinese. This is not an ArcGIS Pro add-in.
 
@@ -23,8 +23,8 @@ The timer checks every second on the ArcMap UI thread. Busy checks, UI blocking 
 
 1. Download `AutoSave108.esriAddIn` from the [release page](https://github.com/junhai-geo/arcmap-autosave/releases/tag/v1.1.0), not the source ZIP.
 2. Save your work, close ArcMap and double-click the package to install through Esri's utility.
-3. Restart ArcMap 10.8. Check **Customize → Add-In Manager** and enable the **自动保存工具** toolbar if needed.
-4. Open a disposable test MXD, make a visible change, enter `10s` in the interval box and press Enter and finish any sketches/close dialogs. Wait one full interval plus a small timer allowance while idle.
+3. Restart ArcMap 10.8. Check **Customize → Add-In Manager** and enable the **Auto Save Tools** toolbar (displayed as **自动保存工具** in the add-in) if needed.
+4. Open a disposable test MXD, make a visible change, enter `10s` in the interval box and press Enter. Finish any sketches and close dialogs. Wait one full interval plus a small timer allowance while idle.
 5. Check the log and file timestamp, then reopen the MXD to verify the saved content. Restore your preferred interval afterward.
 
 For untitled maps, add a test layer to the active data frame and verify the resulting copy in the backup folder. Manual Save Now can also create a blank-map copy.
@@ -35,13 +35,13 @@ If installation fails, check the ArcMap version, package file association and or
 
 Type in the toolbar interval box and press **Enter**:
 
-- `5秒`, `10s`, `15`: 5, 10, 15 seconds (bare numbers mean seconds).
-- `2分`, `5分钟`, `3m`: 2, 5, 3 minutes.
-- `1.5分钟`, `1分30秒`, `1m30s`, `01:30`: 90 seconds.
-- `1小时`, `1h20m`, `1:02:03`: 1 hour, 80 minutes, 1 hour 2 minutes 3 seconds.
-- English `hours/minutes/seconds` and common abbreviations also work.
+- `5s`, `10s`, `15`: 5, 10, 15 seconds (bare numbers mean seconds).
+- `2m`, `5minutes`, `3m`: 2, 5, 3 minutes.
+- `1.5minutes`, `1m30s`, `01:30`: 90 seconds.
+- `1h`, `1h20m`, `1:02:03`: 1 hour, 80 minutes, 1 hour 2 minutes 3 seconds.
+- English `hours/minutes/seconds`, common abbreviations and Chinese time units are supported.
 
-Alternatively, open settings and enter hours/minutes/seconds or use the quick-fill buttons. Applying an interval restarts the countdown. The default remains 300 seconds.
+Alternatively, open settings and enter hours/minutes/seconds or use the quick-fill buttons (5, 10, 30 seconds; 1, 3, 5, 10 minutes). Applying an interval restarts the countdown. The default remains 300 seconds.
 
 Valid range: **1–86,400 seconds**. Positive fractional totals round to the nearest second, ties to even (`2.5` → 2; `3.5` → 4), then clamp to the range. Oversized settings-dialog values are rejected. Colon formats are `mm:ss` or `hh:mm:ss`, with subsequent fields from 0 to 59. Zero, negative, non-finite and invalid text leave the current interval unchanged. Use `.` as the decimal separator.
 
@@ -82,6 +82,19 @@ Expected: `BUILD PASS`, `CONFIG PASS`, `MANIFEST PASS`, `PACKAGE PASS`. Output: 
 If registry discovery fails, pass `-YushangArcGISHome 'C:\Program Files (x86)\ArcGIS\Desktop10.8'`. Missing references require the matching ArcGIS .NET components. Add `-YushangInstall` to install explicitly. The legacy `build_and_install.ps1` regenerates icons and installs by default; use `-YushangBuildOnly` to skip installation.
 
 Without ArcGIS, run `yushang_verify.ps1` without `-YushangPackage` for configuration and manifest checks only. This does not test ArcMap runtime behavior.
+
+## Project structure
+
+```text
+src/                    Add-in logic, configuration, toolbar and settings UI
+Images/                 Programmatically generated toolbar icons
+Config.xml              Esri Add-In manifest
+tests/                  Configuration tests without ArcGIS dependencies
+docs/                   Validation records and release notes
+yushang_build.ps1        Discover ArcGIS, compile, package and optionally install
+yushang_verify.ps1       Configuration, manifest and package consistency checks
+build_and_install.ps1   Icon generation and build/install entry point
+```
 
 ## Contributing and license
 

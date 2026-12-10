@@ -1,76 +1,80 @@
-# 验证记录
+# Validation record
 
-## v1.1.0 — 2026-12-10
+## v1.1.0 — December 10, 2026
 
-### 配置、解析与构建
+### Configuration, parsing and build
 
-- 先以旧版 XML（17 分钟）复现迁移失败，修正后通过。
-- `yushang_verify.ps1` 共 **86,484 项断言**：默认值、范围归一化、旧 XML 迁移、秒字段优先级、XML 顺序与往返、各类输入、非法值、溢出和非默认区域设置。
-- 包含 **1–86,400 秒每一个整数间隔**的格式化→解析往返，不等于 86,400 次 ArcMap 保存。
-- 本机 ArcGIS 10.8 / GAC `10.8.0.0` 全量编译成功；清单版本、程序集版本、自动加载、可编辑间隔和类绑定通过。
-- 安装包恰好 7 项：清单、自有 DLL 和 5 个 PNG；逐项 SHA-256 与构建输入一致，无 Esri SDK DLL。
-- 配置测试使用内存 XML，不写用户配置；发布构建不安装、不重启 ArcMap。
+- Reproduced a migration failure using legacy XML with a 17-minute interval; the regression passed after the fix.
+- `yushang_verify.ps1` runs **86,484 assertions** covering defaults, normalization, legacy XML migration, seconds-field precedence, XML element order and round trips, input formats, invalid values, overflow and a non-default locale.
+- Includes formatting/parsing round trips for **every integer interval from 1 to 86,400 seconds**. This does not represent 86,400 actual ArcMap saves.
+- Full compilation passed against local ArcGIS 10.8 / GAC `10.8.0.0` assemblies. Manifest and assembly versions, automatic loading, editable interval input and class bindings passed verification.
+- The package contains exactly 7 entries: the manifest, the project's DLL and 5 PNG images. Each SHA-256 matches its build input; no Esri SDK DLLs are bundled.
+- Configuration tests use in-memory XML without writing user settings. Release builds do not install the add-in or restart ArcMap.
 
-### 当前运行证据
+### Runtime evidence reviewed for v1.1.0
 
-重新读取本机日志及备份目录，确认此前运行的实例在 23:07:08、23:08:13、23:09:18、23:10:23、23:11:28 记录了未命名地图备份；相应 5 个 MXD 文件存在，每个 296,448 字节。该证据补充了下方首版发布时尚无落盘记录的历史状态。
+Local logs and the backup directory confirmed untitled-map backups from the previously running instance at 23:07:08, 23:08:13, 23:09:18, 23:10:23 and 23:11:28 on December 10, 2026 (Asia/Shanghai). All 5 corresponding MXD files existed, each 296,448 bytes. This adds evidence of disk writes that was not yet available in the original-release snapshot below.
 
-这些文件未在本次验证中重新打开，不能据此确认恢复后内容；旧进程也不能证明新 v1.1.0 的秒级 UI 已完成运行验证。聊天记录只用于还原升级需求，不随仓库上传。
+These files were not reopened during this validation, so restored content was not verified. The old process also does not prove that v1.1.0's second-level UI has been runtime-tested. Chat history was used only to recover upgrade requirements and is not published.
 
-### v1.1.0 待完成手动回归
+### Pending v1.1.0 manual regression
 
-| 场景 | 验收事件 | 状态 |
+| Scenario | Acceptance event | Status |
 | --- | --- | --- |
-| 新安装包 | 关闭工作文档、安装、重启并核对版本 | 本次未执行 |
-| 工具栏输入 | 输入 5秒、1分30秒、01:30 并回车，确认配置与倒计时 | 解析测试通过；ArcMap UI 未验证 |
-| 输入不中断 | 保存通知到来时，不覆盖尚未回车的输入 | 源码修正；ArcMap UI 未验证 |
-| 时分秒窗口 | 快捷填入、保存、取消、零值及超 24 小时校验 | 编译通过；交互未验证 |
-| 旧配置迁移 | 保留原间隔，重新启动后秒字段生效 | 内存 XML 测试通过；ArcMap 启动未验证 |
-| 定时保存及恢复 | 10 秒测试周期落盘，重开 MXD 核对内容 | 新版未验证 |
-| 编辑、只读及多实例 | 验证要素编辑、副本和保留配额 | 未验证 |
+| New package | Close working documents, install, restart and confirm version | Not performed in this release pass |
+| Toolbar input | Enter 5s, 1m30s and 01:30; confirm configuration and countdown | Parser tests passed; ArcMap UI unverified |
+| Uninterrupted input | Save notifications do not overwrite unfinished input | Source fix applied; ArcMap UI unverified |
+| Hours/minutes/seconds dialog | Check quick-fill, save, cancel, zero and values over 24 hours | Compiled; interaction unverified |
+| Legacy migration | Preserve the original interval and apply seconds after restart | In-memory XML tests passed; ArcMap startup unverified |
+| Timed save and recovery | Save on a 10-second test interval, reopen the MXD and compare content | Unverified in the new version |
+| Editing, read-only files and multiple instances | Verify feature edits, copies and retention quotas | Unverified |
 
-因此 v1.1.0 继续作为 **pre-release** 发布。下方首版历史记录不被改写成新版测试结果。
+v1.1.0 therefore remains a **prerelease**. The historical record below is not presented as testing of the new version.
 
 ---
 
-## v1.0.0 发布时记录（历史快照）
+## v1.0.0 original-release snapshot
 
-发布日期：2026-12-10。首版作为 **pre-release** 发布，不把启动成功等同于数据保存成功。
+Release date: December 10, 2026. The first build was published as a **prerelease**; successful startup was not treated as evidence of successful data saving.
 
-### 已有运行证据
+### Runtime evidence available at that time
 
-本机 ArcMap 10.8 日志记录了自动启动、5→1 分钟间隔修改、暂停和恢复。此次核对的日志中尚无成功保存记录。历史聊天仅作为开发背景，未作为已完成测试的证明，也未上传聊天原文。
+Local ArcMap 10.8 logs recorded automatic startup, an interval change from 5 to 1 minute, pause and resume. No successful save entry was present in the logs reviewed at that point. Historical chats supplied development context, not proof of completed tests, and were not uploaded.
 
-### 发布检查
+### Release checks
 
-- 使用本机 ArcGIS 10.8 / GAC `10.8.0.0` 程序集重新编译插件。
-- `yushang_verify.ps1` 执行默认配置、边界归一化及 XML 内存往返测试，共 12 项断言，不写入用户配置。
-- 校验清单目标、自动加载开关和源码类绑定。
-- 校验安装包只含清单、项目 DLL、5 个 PNG；逐项 SHA-256 与本地构建输入对比。
-- 仅发布审核过的源文件与文档；排除 SDK DLL、本地日志、配置实例、地图和聊天原文。
-- GitHub Actions 在 Windows 上重复配置与清单检查；没有 ArcGIS 的托管 runner 不进行插件全量编译或 UI 测试。
+- Recompiled against local ArcGIS 10.8 / GAC `10.8.0.0` assemblies.
+- Ran 12 assertions for configuration defaults, normalization boundaries and in-memory XML round trips without writing user settings.
+- Checked the manifest target, automatic-loading flag and source class bindings.
+- Confirmed that the package contained only the manifest, project DLL and 5 PNGs; compared each entry's SHA-256 with its local build input.
+- Published reviewed source and documentation only; excluded SDK DLLs, local logs, configuration instances, maps and private chats.
+- GitHub Actions repeats configuration and manifest checks on Windows. Hosted runners without ArcGIS do not perform full add-in compilation or UI testing.
 
-执行命令：
+Commands:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\yushang_build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\yushang_verify.ps1 -YushangPackage
 ```
 
-### 待完成的 ArcMap 手动回归
+### Manual regression status at the original release
 
-| 场景 | 验收事件 | 状态 |
+| Scenario | Acceptance event | Status |
 | --- | --- | --- |
-| 已命名测试 MXD | 修改后等待周期，日志成功且重开后内容一致 | 未验证 |
-| 未命名且含图层 | 生成可打开的 MXD 副本，当前名称不变 | 未验证 |
-| 空白未命名文档 | 定时任务不创建副本 | 仅源码检查 |
-| 只读测试 MXD | 生成副本而非覆盖原件 | 未验证 |
-| 历史副本 | 超过配置数量后，按前缀保留最新副本 | 未验证 |
-| 弹窗/鼠标/草图 | 操作期间延后，结束后继续 | 未验证 |
-| 编辑会话保存 | 可丢弃数据中确认要素落盘及撤销行为 | 未验证 |
-| 新构建安装包 | 安装、重启、卸载完整流程 | 本次未重新安装 |
-| 其他 ArcGIS 版本 | 单独的安装与保存测试 | 未验证 |
+| Named test MXD | Change content, wait for a cycle, confirm the success log and reopened content | Unverified |
+| Untitled map with layers | Create an openable MXD copy without renaming the current document | Unverified |
+| Blank untitled document | Timer does not create a copy | Source inspection only |
+| Read-only test MXD | Create a copy without overwriting the original | Unverified |
+| Rolling copies | Exceed the configured count and retain the newest copies by prefix | Unverified |
+| Dialogs, mouse input and sketches | Defer during interaction and resume afterward | Unverified |
+| Edit-session saving | Confirm feature writes and undo behavior with disposable data | Unverified |
+| Newly built package | Complete installation, restart and uninstall cycle | Not reinstalled in that release pass |
+| Other ArcGIS versions | Separate installation and save tests | Unverified |
 
-### 已知限制
+### Known limitations
 
-只读分支的成功副本不会更新界面的保存计数及最后保存时间；以实际文件和日志为准。同名文件共享备份配额；未命名文档共享 `Untitled_AutoSave` 前缀；时间戳精度为秒。活动数据框之外的图层及纯布局修改可能不触发未命名自动备份。编辑保存异常独立记录，MXD 保存成功不代表要素保存也成功。以上均保留原实现并在 README 说明。
+Successful copies in the read-only branch do not update the UI save counter or last-save timestamp; use actual files and logs as evidence. Same-named files share a backup quota, and untitled maps share the `Untitled_AutoSave` prefix. Timestamps have second-level resolution. Layers outside the active data frame and layout-only changes may not trigger untitled-map backups. Edit-saving errors are logged separately; a successful MXD save does not imply successful feature-edit saving. These behaviors were retained and documented in the README.
+
+## English documentation update
+
+Only documentation and GitHub display text were translated. No additional ArcMap runtime validation is implied; plugin source, version tags and released binaries remain unchanged.

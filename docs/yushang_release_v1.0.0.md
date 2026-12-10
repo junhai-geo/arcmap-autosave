@@ -1,32 +1,32 @@
-# AutoSave108 v1.0.0 — ArcMap 10.8 自动保存（预发布）
+# AutoSave108 v1.0.0 — Automatic saving for ArcMap 10.8 (prerelease)
 
-首个开源版本：自动加载、可配置定时保存、未命名地图副本与可选历史备份。
+The first open-source release: automatic startup, configurable timed saves, untitled-map copies and optional rolling backups.
 
-## 下载与安装
+## Download and installation
 
-下载本页附件 **AutoSave108.esriAddIn**，保存当前工作并退出 ArcMap 后双击安装，再重启 ArcMap 10.8。`yushang_SHA256SUMS.txt` 提供安装包校验值。完整用法见仓库 README。
+Download **AutoSave108.esriAddIn** from the release assets. Save your work, close ArcMap, double-click the package and restart ArcMap 10.8. The attached `yushang_SHA256SUMS.txt` provides the package checksum.
 
-## 功能
+These notes describe v1.0.0. The current repository README describes v1.1.0 and its second-level interval input.
 
-- 启动时自动运行；默认 5 分钟，可设 1–120 分钟。
-- 暂停/恢复、立即保存、中文工具栏与设置窗口。
-- 已命名 MXD 原路径保存，未命名含图层地图静默副本。
-- 可选历史副本、1–30 份前缀分组保留策略。
-- 定时保存遇到弹窗、鼠标操作、编辑草图时延后。
-- 可选要素编辑保存，默认关闭。
+## Features
 
-## 开源整理
+- Automatic startup; default interval of 5 minutes, configurable from 1 to 120 minutes.
+- Pause/resume, Save Now, and a Chinese-language toolbar and settings dialog.
+- Save named MXDs in place; silently create copies of untitled maps that contain layers.
+- Optional rolling copies; retain 1–30 backups per filename-prefix group.
+- Defer timed saves during detected dialogs, mouse operations and unfinished edit sketches.
+- Optional feature-edit saving, disabled by default.
 
-- 中英文说明、MIT 许可证、构建与验证脚本、Windows CI。
-- 构建脚本从注册表定位 ArcGIS，支持手动指定目录。
-- 不包含 Esri SDK DLL、个人数据、聊天记录或本机日志。
+## Open-source preparation
 
-## 验证状态
+- Documentation, MIT license, build and verification scripts, and Windows CI.
+- Registry-based ArcGIS installation discovery with an explicit directory override.
+- No Esri SDK DLLs, personal data, private chats or local logs included.
 
-已在本机构建，执行 12 项配置断言、清单检查及安装包逐项哈希校验。已有日志确认自动启动及控制操作。尚未完成定时保存落盘、恢复、只读与编辑会话的完整运行回归，因此标为预发布，不宣称生产就绪。仅面向 ArcMap 10.8；不支持 ArcGIS Pro。
+## Validation at the original release
 
-MXD 不包含底层数据；普通保存会覆盖原文件。要素编辑保存可能清空撤销记录，同名/未命名地图共享备份配额。请先用测试数据完成 README 中的验证步骤。
+Built locally with 12 configuration assertions, manifest checks and per-entry package hash verification. Existing logs confirmed automatic startup and control operations. End-to-end scheduled writes, recovery, read-only behavior and edit-session regression were incomplete at release, so the build was labeled a prerelease rather than production-ready. It targets ArcMap 10.8, not ArcGIS Pro.
 
----
+MXDs do not contain the underlying datasets. Normal saves overwrite the original file. Feature-edit saving may clear undo history; same-named and untitled maps share backup quotas. Verify saving and recovery with disposable test data before relying on the add-in.
 
-First open-source prerelease for ArcMap 10.8. Automatic startup, configurable timed saves, untitled-map copies and optional rolling backups. Download `AutoSave108.esriAddIn` and install with Esri's add-in utility. Built locally; configuration/manifest/package checks pass. End-to-end runtime save/recovery testing remains incomplete. See the English README for exact scope and limitations.
+This English translation preserves the original release's feature and validation scope. The version tag and downloadable package are unchanged.

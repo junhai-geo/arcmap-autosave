@@ -1,93 +1,74 @@
-# AutoSave108 · ArcMap 10.8 自动保存插件
+# AutoSave108 — Automatic saving for ArcMap 10.8
 
-[English](README.en.md) · [下载安装包](https://github.com/junhai-geo/arcmap-autosave/releases/tag/v1.1.0) · [问题反馈](https://github.com/junhai-geo/arcmap-autosave/issues) · [MIT License](LICENSE)
+[Download v1.1.0](https://github.com/junhai-geo/arcmap-autosave/releases/tag/v1.1.0) · [Report an issue](https://github.com/junhai-geo/arcmap-autosave/issues) · [MIT](LICENSE)
 
-**打开 ArcMap，自动开始计时保存。** 无需反复点击保存按钮，可调整间隔、暂停恢复，并为尚未命名的地图创建 MXD 副本。
+A native C# / ArcObjects add-in for **Windows and ArcGIS Desktop (ArcMap) 10.8**. It starts automatically, saves on a configurable schedule, and can write copies of untitled maps without a Save As dialog. The toolbar and settings UI are in Chinese. This is not an ArcGIS Pro add-in.
 
-原生 C# / ArcObjects Add-In，面向 **Windows + ArcGIS Desktop (ArcMap) 10.8**，中文工具栏和设置窗口。不是 ArcGIS Pro 插件。
+**v1.1.0 is a prerelease.** Local compilation, 86,484 configuration/parser assertions and package checks are covered. The previous running instance produced untitled MXD copies; the new seconds-based UI, reopened recovery and edit-session behavior still need end-to-end ArcMap validation. See [validation details](docs/yushang_validation.md).
 
-> **v1.1.0 预发布**：已完成本机构建、86,484 项配置/解析断言和安装包校验。旧运行实例已确认生成未命名 MXD 副本；新版秒级 UI、恢复及编辑会话尚未完成 ArcMap 端到端回归。详细范围见 [验证记录](docs/yushang_validation.md)。
+## Features
 
-## 功能
+- Automatic startup; default interval: 5 minutes, configurable from 1 second to 24 hours.
+- Presets: 10/30 seconds and 1/3/5/10/15/30 minutes; editable interval text, pause/resume and Save Now.
+- Saves named MXDs in place; optionally retains post-save copies.
+- Copies untitled documents when the active data frame has layers; blank untitled maps are skipped by the timer.
+- Uses backup copies for files carrying the read-only attribute.
+- Defers timed saves by 2–5 seconds (depending on the configured interval) during detected modal dialogs, mouse-button presses or unfinished edit sketches.
+- Retention: 1–30 files per filename-prefix group, default 5.
+- Optional feature-edit saving, disabled by default; local logs and status display.
 
-| 功能 | 行为 |
-| --- | --- |
-| 自动加载 | ArcMap 启动时加载扩展；关闭工具栏不停止计时 |
-| 定时保存 | 默认 5 分钟；支持 1 秒–24 小时自定义间隔 |
-| 快捷控制 | 10 秒、30 秒、1/3/5/10/15/30 分钟；输入间隔后回车；暂停/恢复、立即保存 |
-| 已命名 MXD | 保存到原路径；历史副本需单独启用 |
-| 未命名地图 | 当前活动数据框包含图层时，静默保存副本，不改变当前文档名称 |
-| 只读 MXD | 文件具有只读属性时，转为备份副本；其他写入错误记入日志 |
-| 操作中暂缓 | 检测模态对话框、鼠标按下、未完成编辑草图，定时任务延后 2–5 秒（取决于设置间隔） |
-| 保留策略 | 默认保留 5 份，可设为 1–30 份，按备份文件名前缀清理 |
-| 编辑会话 | 可选保存要素编辑，默认关闭 |
-| 状态与日志 | 设置窗口可查看状态、打开备份目录与本地日志 |
+The timer checks every second on the ArcMap UI thread. Busy checks, UI blocking and save duration can extend the actual interval; one-second settings are not a real-time completion guarantee. Large saves can temporarily block the UI; this is not an asynchronous background-save engine.
 
-计时器每 1 秒检查一次；忙碌检测、UI 阻塞和保存耗时会延长实际间隔，不保证每秒准点完成。保存运行在 ArcMap UI 线程，不是后台工作线程；大型 MXD 保存期间仍可能短暂阻塞界面。
+## Install
 
-## 安装与首次验证
+1. Download `AutoSave108.esriAddIn` from the [release page](https://github.com/junhai-geo/arcmap-autosave/releases/tag/v1.1.0), not the source ZIP.
+2. Save your work, close ArcMap and double-click the package to install through Esri's utility.
+3. Restart ArcMap 10.8. Check **Customize → Add-In Manager** and enable the **Auto Save Tools** toolbar (displayed as **自动保存工具** in the add-in) if needed.
+4. Open a disposable test MXD, make a visible change, enter `10s` in the interval box and press Enter. Finish any sketches and close dialogs. Wait one full interval plus a small timer allowance while idle.
+5. Check the log and file timestamp, then reopen the MXD to verify the saved content. Restore your preferred interval afterward.
 
-1. 在 [v1.1.0 发布页](https://github.com/junhai-geo/arcmap-autosave/releases/tag/v1.1.0) 下载 **`AutoSave108.esriAddIn`**，无需下载 Source code ZIP。
-2. 保存当前工作并退出 ArcMap，双击安装包，通过 Esri 安装程序安装。
-3. 启动 ArcMap 10.8，在 **自定义 → 加载项管理器** 中确认插件；需要显示工具栏时，选择 **自定义 → 工具条 → 自动保存工具**。
-4. 打开一个可丢弃的测试 MXD，做一次明显修改，在间隔框输入 `10秒` 后按回车，关闭弹窗并结束草图操作。
-5. 在空闲状态下等待一个完整周期及少量计时余量，检查状态栏、日志、MXD 修改时间，并关闭后重新打开核对内容。成功后改回日常间隔。
+For untitled maps, add a test layer to the active data frame and verify the resulting copy in the backup folder. Manual Save Now can also create a blank-map copy.
 
-未命名地图测试：在活动数据框中添加至少一个测试图层，等待定时保存，再从备份文件夹打开生成的 MXD。空白未命名地图会跳过定时保存；“立即保存”可以触发空白地图副本。
+If installation fails, check the ArcMap version, package file association and organizational add-in policy. See [Esri's add-in documentation](https://desktop.arcgis.com/en/arcobjects/latest/net/AdvancedConcepts.htm). Uninstall through Add-In Manager and restart ArcMap; settings and backups remain.
 
-安装失败时，先确认产品是 ArcMap 10.8、`.esriAddIn` 文件关联正常，以及组织的加载项策略允许该插件。不要修改策略来规避管理员设置。更多步骤见 [Esri 加载项文档](https://desktop.arcgis.com/en/arcobjects/latest/net/AdvancedConcepts.htm)。
+## Custom intervals in v1.1.0
 
-## v1.1.0 自定义间隔
+Type in the toolbar interval box and press **Enter**:
 
-在工具栏的间隔框直接输入并按 **Enter**：
+- `5s`, `10s`, `15`: 5, 10, 15 seconds (bare numbers mean seconds).
+- `2m`, `5minutes`, `3m`: 2, 5, 3 minutes.
+- `1.5minutes`, `1m30s`, `01:30`: 90 seconds.
+- `1h`, `1h20m`, `1:02:03`: 1 hour, 80 minutes, 1 hour 2 minutes 3 seconds.
+- English `hours/minutes/seconds`, common abbreviations and Chinese time units are supported.
 
-| 输入示例 | 保存间隔 |
-| --- | --- |
-| `5秒` / `10s` / `15` | 5 / 10 / 15 秒；纯数字按秒 |
-| `2分` / `5分钟` / `3m` | 2 / 5 / 3 分钟 |
-| `1.5分钟` / `1分30秒` / `1m30s` / `01:30` | 90 秒 |
-| `1小时` / `1h20m` / `1:02:03` | 1 小时 / 80 分钟 / 1 小时 2 分 3 秒 |
+Alternatively, open settings and enter hours/minutes/seconds or use the quick-fill buttons (5, 10, 30 seconds; 1, 3, 5, 10 minutes). Applying an interval restarts the countdown. The default remains 300 seconds.
 
-也可选择“自定义设置...”或“设置”，分别填写小时、分钟、秒，或使用 5 秒至 10 分钟的快捷按钮。保存设置后重新开始倒计时。
+Valid range: **1–86,400 seconds**. Positive fractional totals round to the nearest second, ties to even (`2.5` → 2; `3.5` → 4), then clamp to the range. Oversized settings-dialog values are rejected. Colon formats are `mm:ss` or `hh:mm:ss`, with subsequent fields from 0 to 59. Zero, negative, non-finite and invalid text leave the current interval unchanged. Use `.` as the decimal separator.
 
-- 范围 **1–86,400 秒**；默认仍为 300 秒，不会自动改成高频保存。
-- 正小数换算为秒后四舍六入、恰好半秒取偶数（例如 `2.5` → 2 秒，`3.5` → 4 秒），然后限制到有效范围；正数不足 1 秒取 1 秒，超过 24 小时取 24 小时。设置窗口中超过 24 小时会要求重新输入。
-- 冒号格式为 `mm:ss` 或 `hh:mm:ss`，后续字段必须是 0–59；零、负数、无穷值和非法文本不改变当前间隔。
-- 小数点使用 `.`；支持英文 `hours/minutes/seconds` 及常见缩写。
-- 从 v1.0.0 升级保留原分钟间隔并转为秒；已有 `IntervalSeconds` 时优先使用秒字段。升级无需删除配置。
-- 安装新版后须重启 ArcMap，已运行的进程不会自动换用新 DLL。发布说明见 [v1.1.0](docs/yushang_release_v1.1.0.md)。
+Old minute-only XML configurations migrate automatically; an explicit `IntervalSeconds` takes priority. Do not delete your configuration to upgrade. Restart ArcMap after installing: an already-running process keeps its loaded DLL. See [release notes](docs/yushang_release_v1.1.0.md).
 
-## 默认设置与文件位置
+## Settings and recovery
 
-| 设置 | 默认值 |
-| --- | --- |
-| 启动时自动开启 / 当前启用 | 开启 / 开启 |
-| 保存间隔 | 5 分钟 |
-| 未命名地图副本 | 开启 |
-| 已命名地图历史副本 | 关闭 |
-| 每组备份保留数量 | 5 |
-| 保存要素编辑 | 关闭 |
-| 状态栏提示 | 开启 |
+- Configuration: `%APPDATA%\ArcGIS108AutoSave\config.xml`.
+- Log: `%APPDATA%\ArcGIS108AutoSave\autosave.log`; approximately 512 KiB rotation to `.old`.
+- Backups: `ArcGIS\AutoSaveBackups` under the Windows Documents known folder; configurable in the UI.
+- Defaults: startup enabled, timer enabled, untitled copies enabled, named rolling copies disabled, feature-edit saving disabled, status messages enabled, 5 copies retained.
+- If auto-start is enabled, restarting ArcMap resumes saving even if previously paused. Disable auto-start as well to retain a paused state.
 
-- 配置：`%APPDATA%\ArcGIS108AutoSave\config.xml`
-- 日志：`%APPDATA%\ArcGIS108AutoSave\autosave.log`；超过约 512 KiB 时轮转为 `.old`。
-- 默认副本目录：Windows“文档”文件夹下的 `ArcGIS\AutoSaveBackups`，以系统实际文档位置为准，可在设置中修改。
-- 启动时自动开启为选中状态时，上一次的暂停不会延续到下一次启动。若需保持暂停，请同时取消该选项。
+An MXD stores map configuration and data references, **not the datasets** ([Esri documentation](https://desktop.arcgis.com/en/arcmap/10.7/map/working-with-arcmap/saving-a-map.htm)). Relative references may need repair when opening a backup elsewhere. Copy a selected backup outside the retention folder before opening and saving it as your working document.
 
-## 保存和恢复的边界
+## Important behavior
 
-- **MXD 副本不是数据集备份**：它保存地图配置和数据引用，不包含图层的原始数据。移动、删除数据或改变相对路径后，副本可能需要重新连接数据源。参见 [Esri：保存地图](https://desktop.arcgis.com/en/arcmap/10.7/map/working-with-arcmap/saving-a-map.htm)。
-- 普通自动保存会覆盖原 MXD。历史副本是保存后的副本，不是覆盖前快照；需要版本保留时，先开启历史副本功能。
-- 可选的编辑会话保存调用 `StopEditing(true)` 后重新 `StartEditing`，可能清空撤销/重做记录。复杂数据库、版本化编辑场景尚未验证。
-- 定时保存的忙碌检测不适用于手动“立即保存”；未命名地图判断仅看活动数据框，不遍历其他数据框或布局元素。
-- 备份按名称前缀共享保留配额：同名 MXD、多个未命名地图可能互相挤占备份。时间戳精度为秒，多实例同时保存也可能冲突。
-- 日志和配置可能含本地文件路径。提交 Issue 前请移除个人路径、数据名称和其他私密信息。
+- Normal saves overwrite the original MXD. Rolling copies are made **after** saving, not before.
+- Feature-edit saving stops and restarts the edit session and may clear undo/redo history. Enterprise/versioned editing has not been validated.
+- Save Now does not use the timed-save busy checks. Untitled-map detection checks only the active data frame, not every frame or layout element.
+- Same-named documents and multiple untitled maps share prefix-based retention. Second-resolution names can collide across simultaneous saves/instances.
+- File permission errors other than the read-only attribute are logged; backup fallback is not guaranteed for all write failures.
+- Remove personal paths and dataset names from logs before posting issues.
 
-恢复时先将所需备份复制到其他位置，再在 ArcMap 中打开，并另存为正式工作文件。卸载插件不会删除配置、日志或备份；在加载项管理器中卸载后重启 ArcMap。
+## Build and test
 
-## 从源码构建
-
-前提：Windows PowerShell 5.1、.NET Framework 编译器，以及本机安装的 ArcGIS Desktop 10.8 对应 .NET 程序集。脚本引用 GAC 中的 `10.8.0.0` 程序集，不下载或分发 Esri SDK。10.8.1、10.8.2 和其他版本未验证。
+Requires Windows PowerShell 5.1, the .NET Framework C# compiler and locally installed ArcGIS 10.8 .NET assemblies. References use GAC version `10.8.0.0`; no Esri assemblies are downloaded or redistributed. Other ArcGIS versions, including 10.8.1/10.8.2, are unverified.
 
 ```powershell
 git clone https://github.com/junhai-geo/arcmap-autosave.git
@@ -96,33 +77,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\yushang_build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\yushang_verify.ps1 -YushangPackage
 ```
 
-成功时输出 `BUILD PASS`、`CONFIG PASS`、`MANIFEST PASS` 和 `PACKAGE PASS`；产物为根目录下的 `AutoSave108.esriAddIn`。默认只构建，不安装，不关闭 ArcMap，不修改用户配置。
+Expected: `BUILD PASS`, `CONFIG PASS`, `MANIFEST PASS`, `PACKAGE PASS`. Output: `AutoSave108.esriAddIn`. Build-only is the default: no installation, app shutdown or user-configuration writes.
 
-自动检测失败时，明确指定安装目录；缺少引用时安装匹配的 .NET 组件后重试：
+If registry discovery fails, pass `-YushangArcGISHome 'C:\Program Files (x86)\ArcGIS\Desktop10.8'`. Missing references require the matching ArcGIS .NET components. Add `-YushangInstall` to install explicitly. The legacy `build_and_install.ps1` regenerates icons and installs by default; use `-YushangBuildOnly` to skip installation.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\yushang_build.ps1 -YushangArcGISHome 'C:\Program Files (x86)\ArcGIS\Desktop10.8'
-```
+Without ArcGIS, run `yushang_verify.ps1` without `-YushangPackage` for configuration and manifest checks only. This does not test ArcMap runtime behavior.
 
-构建并安装使用 `-YushangInstall`。保留的 `build_and_install.ps1` 会重新绘制工具栏图标并默认安装，添加 `-YushangBuildOnly` 可只构建。
-
-无 ArcGIS 的 Windows 环境可运行 `yushang_verify.ps1`，执行不依赖 SDK 的配置和清单测试；这不是 ArcMap 运行时测试。
-
-## 项目结构
+## Project structure
 
 ```text
-src/                    插件逻辑、配置、工具栏和设置窗口
-Images/                 程序绘制的工具栏图标
-Config.xml              Esri Add-In 清单
-tests/                  不依赖 ArcGIS 的配置测试
-docs/                   验证记录及发布说明
-yushang_build.ps1        自动定位安装目录、构建、打包，可选安装
-yushang_verify.ps1       配置、清单、安装包一致性校验
-build_and_install.ps1   图标重绘及构建安装入口
+src/                    Add-in logic, configuration, toolbar and settings UI
+Images/                 Programmatically generated toolbar icons
+Config.xml              Esri Add-In manifest
+tests/                  Configuration tests without ArcGIS dependencies
+docs/                   Validation records and release notes
+yushang_build.ps1        Discover ArcGIS, compile, package and optionally install
+yushang_verify.ps1       Configuration, manifest and package consistency checks
+build_and_install.ps1   Icon generation and build/install entry point
 ```
 
-## 贡献与许可
+## Contributing and license
 
-欢迎提交 [Issue](https://github.com/junhai-geo/arcmap-autosave/issues) 或 Pull Request。请注明 ArcMap 完整版本、操作步骤、预期与实际结果，并附去除私密路径后的日志。新增自有代码标识符使用 `yushang` 前缀；保持既有 ArcGIS ID 和 XML 配置字段兼容。
+Issues and pull requests are welcome. Include the exact ArcMap version, reproduction steps, expected/actual results and sanitized logs. Prefix new project-owned identifiers with `yushang`; preserve existing ArcGIS IDs and serialized configuration fields.
 
-本项目代码与自行绘制的图标采用 [MIT License](LICENSE)。ArcGIS、ArcMap 和 ArcObjects 属于 Esri 产品；其安装文件及 SDK 程序集不包含在仓库或发布包中，仍适用各自条款。本项目独立维护，不是 Esri 官方插件。初版开发使用 Gemini/Antigravity 辅助，开源整理与发布使用 Codex 辅助；聊天记录及本机运行数据不随项目发布。
+Original code and generated icons are MIT-licensed. ArcGIS/ArcMap/ArcObjects belong to Esri; their proprietary binaries are not distributed here. This is an independent project, not an official Esri add-in. Initial development was assisted by Gemini/Antigravity; open-source preparation was assisted by Codex. Private chats, datasets and local logs are excluded.
