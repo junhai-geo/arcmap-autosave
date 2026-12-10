@@ -49,7 +49,7 @@ namespace AutoSave108.AddIn
         {
             Config = AutoSaveConfig.Load();
             LastStatusMessage = "等待 ArcMap 初始化";
-            _nextSaveTime = DateTime.Now.AddMinutes(Config.IntervalMinutes);
+            _nextSaveTime = DateTime.Now.AddSeconds(Config.IntervalSeconds);
         }
 
         public bool IsRunning
@@ -76,7 +76,7 @@ namespace AutoSave108.AddIn
             }
 
             _timer = new Timer();
-            _timer.Interval = 5000; // 每 5 秒检查一次，支持忙时短暂延后，不丢失保存周期
+            _timer.Interval = 1000; // 每 1 秒检查一次，精准支持秒级与任意自定义间隔
             _timer.Tick += OnTimerTick;
 
             SubscribeDocumentEvents();
@@ -84,12 +84,13 @@ namespace AutoSave108.AddIn
             _initialized = true;
             ResetSchedule();
 
+            string intervalText = AutoSaveConfig.FormatInterval(Config.IntervalSeconds);
             if (Config.Enabled)
             {
                 _timer.Start();
-                LastStatusMessage = string.Format("已自动启动（每 {0} 分钟自动保存）", Config.IntervalMinutes);
+                LastStatusMessage = string.Format("已自动启动（每 {0}自动保存）", intervalText);
                 AutoSaveLogger.Log(LastStatusMessage);
-                SetStatusBarMessage(string.Format("自动保存已启动：每 {0} 分钟保存一次", Config.IntervalMinutes));
+                SetStatusBarMessage(string.Format("自动保存已启动：每 {0}保存一次", intervalText));
             }
             else
             {
@@ -166,7 +167,7 @@ namespace AutoSave108.AddIn
 
         public void ResetSchedule()
         {
-            _nextSaveTime = DateTime.Now.AddMinutes(Config.IntervalMinutes);
+            _nextSaveTime = DateTime.Now.AddSeconds(Config.IntervalSeconds);
         }
 
         public void SetEnabled(bool enabled)
@@ -174,13 +175,14 @@ namespace AutoSave108.AddIn
             Config.Enabled = enabled;
             Config.Save();
 
+            string intervalText = AutoSaveConfig.FormatInterval(Config.IntervalSeconds);
             if (_timer != null)
             {
                 if (enabled)
                 {
                     ResetSchedule();
                     _timer.Start();
-                    LastStatusMessage = string.Format("自动保存已开启（每 {0} 分钟）", Config.IntervalMinutes);
+                    LastStatusMessage = string.Format("自动保存已开启（每 {0}）", intervalText);
                     SetStatusBarMessage(LastStatusMessage);
                 }
                 else
@@ -195,20 +197,28 @@ namespace AutoSave108.AddIn
             NotifyStateChanged();
         }
 
-        public void SetIntervalMinutes(int minutes)
+        public void SetIntervalSeconds(int totalSeconds)
         {
-            if (minutes < 1) minutes = 1;
-            if (minutes > 120) minutes = 120;
+            if (totalSeconds < AutoSaveConfig.MinIntervalSeconds)
+                totalSeconds = AutoSaveConfig.MinIntervalSeconds;
+            if (totalSeconds > AutoSaveConfig.MaxIntervalSeconds)
+                totalSeconds = AutoSaveConfig.MaxIntervalSeconds;
 
-            Config.IntervalMinutes = minutes;
+            Config.IntervalSeconds = totalSeconds;
             Config.Save();
             ResetSchedule();
 
-            LastStatusMessage = string.Format("自动保存间隔已更新为 {0} 分钟", minutes);
-            SetStatusBarMessage(string.Format("自动保存间隔已设为 {0} 分钟（下次保存：{1}）",
-                minutes, _nextSaveTime.ToString("HH:mm:ss")));
+            string intervalText = AutoSaveConfig.FormatInterval(Config.IntervalSeconds);
+            LastStatusMessage = string.Format("自动保存间隔已更新为 {0}", intervalText);
+            SetStatusBarMessage(string.Format("自动保存间隔已设为每 {0}（下次保存：{1}）",
+                intervalText, _nextSaveTime.ToString("HH:mm:ss")));
             AutoSaveLogger.Log(LastStatusMessage);
             NotifyStateChanged();
+        }
+
+        public void ShowStatusHint(string message)
+        {
+            SetStatusBarMessage(message);
         }
 
         public void ApplyConfig(AutoSaveConfig newConfig)
@@ -231,12 +241,34 @@ namespace AutoSave108.AddIn
                 }
             }
 
+            string intervalText = AutoSaveConfig.FormatInterval(Config.IntervalSeconds);
             LastStatusMessage = Config.Enabled
-                ? string.Format("配置已生效：每 {0} 分钟自动保存", Config.IntervalMinutes)
+                ? string.Format("配置已生效：每 {0}自动保存", intervalText)
                 : "配置已保存（自动保存已暂停）";
             SetStatusBarMessage(LastStatusMessage);
             AutoSaveLogger.Log(LastStatusMessage);
             NotifyStateChanged();
+        }
+
+        public void OpenSettingsDialog()
+        {
+            using (SettingsForm form = new SettingsForm())
+            {
+                IWin32Window owner = null;
+                if (_app != null && _app.hWnd != 0)
+                {
+                    owner = new WindowHandleWrapper(new IntPtr(_app.hWnd));
+                }
+
+                if (owner != null)
+                {
+                    form.ShowDialog(owner);
+                }
+                else
+                {
+                    form.ShowDialog();
+                }
+            }
         }
 
         public string GetCurrentDocumentPath()
@@ -272,8 +304,9 @@ namespace AutoSave108.AddIn
 
             if (!IsSafeToAutoSave())
             {
-                // 弹窗打开、鼠标拖动或正在草图数字化时延后 10 秒重试
-                _nextSaveTime = DateTime.Now.AddSeconds(10);
+                // 弹窗打开、鼠标拖动或正在草图数字化时短暂延后重试
+                int deferSeconds = Math.Min(5, Math.Max(2, Config.IntervalSeconds));
+                _nextSaveTime = DateTime.Now.AddSeconds(deferSeconds);
                 return;
             }
 
@@ -295,7 +328,6 @@ namespace AutoSave108.AddIn
                 IntPtr hwnd = new IntPtr(_app.hWnd);
                 if (hwnd != IntPtr.Zero && !IsWindowEnabled(hwnd))
                 {
-                    // 有模态对话框打开（如图层属性、符号选择器、另存为等），暂缓保存
                     return false;
                 }
 
@@ -303,7 +335,6 @@ namespace AutoSave108.AddIn
                     (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0 ||
                     (GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0)
                 {
-                    // 用户正在按住鼠标操作，暂缓保存
                     return false;
                 }
 
@@ -313,7 +344,6 @@ namespace AutoSave108.AddIn
                     IEditSketch sketch = editor as IEditSketch;
                     if (sketch != null && sketch.Geometry != null && !sketch.Geometry.IsEmpty)
                     {
-                        // 用户正在绘制编辑草图，暂缓保存
                         return false;
                     }
                 }
@@ -364,7 +394,6 @@ namespace AutoSave108.AddIn
 
                 if (!string.IsNullOrEmpty(docPath))
                 {
-                    // 已有路径的 .mxd 文档
                     bool isReadOnly = File.Exists(docPath) &&
                         ((File.GetAttributes(docPath) & FileAttributes.ReadOnly) != 0);
 
@@ -390,7 +419,7 @@ namespace AutoSave108.AddIn
                         LastStatusMessage = string.Format("{0} ({1}){2}",
                             prefix, LastSaveTime.Value.ToString("HH:mm:ss"), editNote);
                         SetStatusBarMessage(string.Format("{0} | 下次自动保存: {1}",
-                            LastStatusMessage, DateTime.Now.AddMinutes(Config.IntervalMinutes).ToString("HH:mm:ss")));
+                            LastStatusMessage, DateTime.Now.AddSeconds(Config.IntervalSeconds).ToString("HH:mm:ss")));
                         AutoSaveLogger.Log(string.Format("{0}: {1}", LastStatusMessage, docPath));
                     }
 
@@ -400,7 +429,6 @@ namespace AutoSave108.AddIn
                 }
                 else
                 {
-                    // 未命名（尚未手动保存过）的新地图文档
                     if (Config.BackupUntitledDocument)
                     {
                         int layerCount = GetFocusMapLayerCount();
@@ -530,7 +558,6 @@ namespace AutoSave108.AddIn
             string fileName = string.Format("{0}_{1}.mxd", safePrefix, DateTime.Now.ToString("yyyyMMdd_HHmmss"));
             string targetPath = Path.Combine(folder, fileName);
 
-            // saveAsCopy = true：静默写入新路径，不改变当前文档标题，不弹出覆盖确认窗口
             _app.SaveAsDocument(targetPath, true);
             PruneOldBackups(folder, safePrefix + "_*.mxd");
             return targetPath;

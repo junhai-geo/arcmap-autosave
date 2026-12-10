@@ -3,8 +3,8 @@
                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>ArcGIS 10.8 自动保存插件</Name>
   <AddInID>{e8a4f2c1-7b3d-4e95-9c12-108a7f5d2026}</AddInID>
-  <Description>适用于 ArcGIS Desktop (ArcMap) 10.8 的全自动定时保存插件。启动 ArcMap 后自动加载运行，无需手动点击保存；支持自定义保存间隔时间、未命名地图自动安全备份（不弹出另存为窗口）、可选历史副本备份与编辑会话保存。</Description>
-  <Version>1.0.0</Version>
+  <Description>适用于 ArcGIS Desktop (ArcMap) 10.8 的全自动定时保存插件。启动 ArcMap 后自动加载运行，无需手动点击保存；支持 1 秒至 24 小时自定义保存间隔（可在工具条直接输入或弹窗设置）、未命名地图自动安全备份与可选编辑保存。</Description>
+  <Version>1.1.0</Version>
   <Image>Images/autosave_main.png</Image>
   <Author>junhai-geo</Author>
   <Company>junhai-geo</Company>
@@ -28,23 +28,23 @@
                 class="ToggleAutoSaveButton"
                 message="开启或暂停 ArcMap 自动定时保存。"
                 caption="自动保存"
-                tip="点击开启或暂停自动保存（启动 ArcMap 时已默认自动开启）"
+                tip="点击开启或暂停自动保存（启动 ArcMap 时默认自动开启）"
                 image="Images/autosave_toggle.png"
                 category="自动保存工具"
                 onDemand="false" />
 
         <ComboBox id="AutoSave108_IntervalCombo"
                   class="IntervalComboBox"
-                  message="选择自动保存的时间间隔（立即生效并自动记住设置）。"
+                  message="选择或直接输入保存间隔后回车（支持如 10秒、30s、2分钟、1分30秒、1:30）。"
                   caption="间隔"
-                  tip="快速切换自动保存间隔时间（分钟）"
+                  tip="选择预设或直接输入任意时间后按回车（如 10秒、1分30秒、5分钟）"
                   image="Images/autosave_timer.png"
                   category="自动保存工具"
-                  sizeString="每 30 分钟___"
-                  itemSizeString="每 30 分钟___"
-                  hintText="保存间隔"
-                  editable="false"
-                  rows="8"
+                  sizeString="每 1 分 30 秒__"
+                  itemSizeString="自定义设置...___"
+                  hintText="如 10秒 / 5分钟"
+                  editable="true"
+                  rows="10"
                   onDemand="false" />
 
         <Button id="AutoSave108_SaveNowButton"
@@ -58,7 +58,7 @@
 
         <Button id="AutoSave108_SettingsButton"
                 class="SettingsButton"
-                message="打开自动保存设置窗口，可自定义任意分钟间隔、备份策略与查看运行状态。"
+                message="打开自动保存设置窗口，可自由设置时/分/秒间隔、备份策略与查看运行状态。"
                 caption="设置"
                 tip="打开自动保存设置与状态查看窗口"
                 image="Images/autosave_settings.png"

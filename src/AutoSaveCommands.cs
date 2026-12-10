@@ -39,11 +39,16 @@ namespace AutoSave108.AddIn
 
     public class IntervalComboBox : ESRI.ArcGIS.Desktop.AddIns.ComboBox
     {
-        private static readonly int[] PresetMinutes = new int[] { 1, 2, 3, 5, 10, 15, 30, 60 };
-        private readonly Dictionary<int, int> _minutesToCookie = new Dictionary<int, int>();
-        private int _customCookie = -1;
+        private static readonly int[] PresetSeconds = new int[] { 10, 30, 60, 180, 300, 600, 900, 1800 };
+        private const int CustomDialogTag = -999;
+
+        private readonly Dictionary<int, int> _secondsToCookie = new Dictionary<int, int>();
+        private int _customItemCookie = -1;
+        private int _openDialogCookie = -1;
         private bool _updatingSelection;
         private bool _syncedAfterHook;
+        private string _latestEditText = string.Empty;
+        private bool yushangIsEditing;
 
         public IntervalComboBox()
         {
@@ -66,15 +71,17 @@ namespace AutoSave108.AddIn
             try
             {
                 this.Clear();
-                _minutesToCookie.Clear();
-                _customCookie = -1;
+                _secondsToCookie.Clear();
+                _customItemCookie = -1;
 
-                foreach (int m in PresetMinutes)
+                foreach (int sec in PresetSeconds)
                 {
-                    int cookie = this.Add(string.Format("每 {0} 分钟", m), m);
-                    _minutesToCookie[m] = cookie;
+                    string label = "每 " + AutoSaveConfig.FormatInterval(sec);
+                    int cookie = this.Add(label, sec);
+                    _secondsToCookie[sec] = cookie;
                 }
 
+                _openDialogCookie = this.Add("自定义设置...", CustomDialogTag);
                 SyncFromConfig();
             }
             finally
@@ -85,7 +92,7 @@ namespace AutoSave108.AddIn
 
         private void OnManagerStateChanged(object sender, EventArgs e)
         {
-            SyncFromConfig();
+            if (!yushangIsEditing) SyncFromConfig();
         }
 
         private void SyncFromConfig()
@@ -94,22 +101,26 @@ namespace AutoSave108.AddIn
             _updatingSelection = true;
             try
             {
-                int minutes = AutoSaveManager.Instance.Config.IntervalMinutes;
+                int seconds = AutoSaveManager.Instance.Config.IntervalSeconds;
+                string displayText = "每 " + AutoSaveConfig.FormatInterval(seconds);
                 int cookie;
-                if (_minutesToCookie.TryGetValue(minutes, out cookie))
+                if (_secondsToCookie.TryGetValue(seconds, out cookie))
                 {
                     this.Select(cookie);
                 }
                 else
                 {
-                    if (_customCookie != -1)
+                    if (_customItemCookie != -1)
                     {
-                        try { this.Remove(_customCookie); } catch { }
-                        _customCookie = -1;
+                        try { this.Remove(_customItemCookie); } catch { }
+                        _customItemCookie = -1;
                     }
-                    _customCookie = this.Add(string.Format("每 {0} 分钟", minutes), minutes);
-                    this.Select(_customCookie);
+                    _customItemCookie = this.Add(displayText, seconds);
+                    this.Select(_customItemCookie);
                 }
+
+                try { this.Value = displayText; } catch { }
+                _latestEditText = displayText;
             }
             catch
             {
@@ -123,19 +134,52 @@ namespace AutoSave108.AddIn
         protected override void OnSelChange(int cookie)
         {
             if (_updatingSelection || cookie == -1) return;
+            yushangIsEditing = false;
             EnsureInitialized();
             try
             {
                 ESRI.ArcGIS.Desktop.AddIns.ComboBox.Item item = this.GetItem(cookie);
                 if (item != null && item.Tag is int)
                 {
-                    int minutes = (int)item.Tag;
-                    AutoSaveManager.Instance.SetIntervalMinutes(minutes);
+                    int sec = (int)item.Tag;
+                    if (sec == CustomDialogTag)
+                    {
+                        SyncFromConfig();
+                        AutoSaveManager.Instance.OpenSettingsDialog();
+                        return;
+                    }
+                    AutoSaveManager.Instance.SetIntervalSeconds(sec);
                 }
             }
             catch (Exception ex)
             {
                 AutoSaveLogger.Log("切换保存间隔失败: " + ex.Message);
+            }
+        }
+
+        protected override void OnEditChange(string editString)
+        {
+            if (_updatingSelection) return;
+            _latestEditText = editString ?? string.Empty;
+            yushangIsEditing = true;
+        }
+
+        protected override void OnEnter()
+        {
+            if (_updatingSelection) return;
+            EnsureInitialized();
+
+            string input = yushangIsEditing ? _latestEditText : this.Value;
+            yushangIsEditing = false;
+            int parsedSeconds;
+            if (AutoSaveConfig.TryParseInterval(input, out parsedSeconds))
+            {
+                AutoSaveManager.Instance.SetIntervalSeconds(parsedSeconds);
+            }
+            else
+            {
+                AutoSaveManager.Instance.ShowStatusHint("格式无法识别，请输入如：5秒、30s、2分钟、1分30秒 或 01:30 后按回车");
+                SyncFromConfig();
             }
         }
 
@@ -195,24 +239,7 @@ namespace AutoSave108.AddIn
             {
                 AutoSaveManager.Instance.Initialize(app);
             }
-
-            using (SettingsForm form = new SettingsForm())
-            {
-                IWin32Window owner = null;
-                if (app != null && app.hWnd != 0)
-                {
-                    owner = new WindowHandleWrapper(new IntPtr(app.hWnd));
-                }
-
-                if (owner != null)
-                {
-                    form.ShowDialog(owner);
-                }
-                else
-                {
-                    form.ShowDialog();
-                }
-            }
+            AutoSaveManager.Instance.OpenSettingsDialog();
         }
 
         protected override void OnUpdate()

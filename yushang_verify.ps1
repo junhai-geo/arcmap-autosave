@@ -20,12 +20,19 @@ $yushangExtension = $yushangManifest.SelectSingleNode('//e:Extension', $yushangN
 if ($yushangExtension.autoLoad -ne 'true') { throw 'Auto-load must be enabled.' }
 $yushangTarget = $yushangManifest.SelectSingleNode('//e:Target', $yushangNamespace)
 if ($yushangTarget.version -ne '10.8') { throw 'Unexpected target version.' }
+$yushangVersion = $yushangManifest.SelectSingleNode('/e:ESRI.Configuration/e:Version', $yushangNamespace).InnerText
+$yushangAssemblyInfo = Get-Content -LiteralPath (Join-Path $yushangRoot 'src\AssemblyInfo.cs') -Raw
+if ($yushangAssemblyInfo -notmatch ('AssemblyVersion\("' + [regex]::Escape($yushangVersion) + '\.0"\)')) { throw 'Manifest/assembly version mismatch.' }
+$yushangCombo = $yushangManifest.SelectSingleNode('//e:ComboBox[@class="IntervalComboBox"]', $yushangNamespace)
+if ($yushangCombo.editable -ne 'true') { throw 'Interval input must be editable.' }
 foreach ($yushangElement in $yushangManifest.SelectNodes('//*[@class]', $yushangNamespace)) {
     if (-not (Select-String -Path (Join-Path $yushangRoot 'src\*.cs') -Pattern ('class\s+' + [regex]::Escape($yushangElement.class) + '\b') -Quiet)) { throw "Missing class: $($yushangElement.class)" }
 }
-Write-Host 'MANIFEST PASS: target, auto-load and class bindings.'
+Write-Host 'MANIFEST PASS: target, auto-load, editable interval, version and class bindings.'
 
 if ($YushangPackage) {
+    $yushangDll = Join-Path $yushangRoot 'build\Install\AutoSave108.AddIn.dll'
+    if ([System.Reflection.AssemblyName]::GetAssemblyName($yushangDll).Version.ToString() -ne ($yushangVersion + '.0')) { throw 'Compiled assembly version mismatch.' }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $yushangZip = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $yushangRoot 'AutoSave108.esriAddIn'))
     try {
